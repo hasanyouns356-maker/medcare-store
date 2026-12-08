@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم مستودع MedCare</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #1a0b2e url('bg.jpg') center top/cover no-repeat; color: #333; margin: 0; padding: 20px; text-align: center; }
+  .box { background: #fff; max-width: 750px; margin: 20px auto; padding: 25px; border-radius: 16px; box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
+  h2, h3 { color: #5a189a; margin-top: 0; }
+  input { padding: 10px; margin: 5px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; text-align: center; }
+  button { background: linear-gradient(45deg, #5a189a, #9d4edd); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px; }
+  button.save { background: #2a9d8f; }
+  button.del { background: #ef4444; }
+  table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+  th, td { border-bottom: 1px solid #e2e8f0; padding: 10px; text-align: center; }
+  th { background: #f3e8ff; color: #5a189a; }
+</style>
+</head>
+<body>
+
+<div id="login-box" class="box" style="max-width: 360px; margin-top: 80px;">
+  <h2>🔐 دخول إدارة المستودع</h2>
+  <input type="password" id="admin-pass" placeholder="أدخل كلمة مرور المدير" style="width: 85%;">
+  <br><br>
+  <button onclick="login()" style="width: 90%;">دخول للوحة التحكم</button>
+</div>
+
+<div id="dashboard" style="display: none;">
+  <div class="box">
+    <h2>➕ إضافة دواء جديد للمستودع</h2>
+    <input id="new-name" placeholder="اسم الدواء (مثال: سيتامول 500)">
+    <input id="new-price" type="number" placeholder="السعر (ل.س)">
+    <input id="new-stock" type="number" placeholder="الكمية المتوفرة">
+    <input id="new-img" placeholder="اسم الصورة (مثال: p1.jpg)">
+    <br><br>
+    <button class="save" onclick="addProduct()">✔ حفظ وإضافة الدواء</button>
+  </div>
+
+  <div class="box">
+    <h3>📦 إدارة الأدوية والأسعار والمخزون</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>الدواء</th>
+          <th>السعر (ل.س)</th>
+          <th>المخزون</th>
+          <th>إجراءات</th>
+        </tr>
+      </thead>
+      <tbody id="admin-products">
+        <tr><td colspan="4">⏳ جاري تحميل الأدوية...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+const SCRIPT_ID = "AKfycby-Zv2a91mbnE5PmcCamWbcXTQZG4NWia6YjpWR1Qa_vaClf9vEEvUYSUX57b8bFumuBQ";
+const API_URL = "https://script.google." + "com/macros/s/" + SCRIPT_ID + "/exec";
+let savedPass = "";
+function login() {
+  let pass = document.getElementById('admin-pass').value;
+  if (!pass) return alert("يرجى إدخال كلمة المرور");
+  savedPass = pass;
+  document.getElementById('login-box').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  loadAdminProducts();
+}
+
+async function loadAdminProducts() {
+  let tbody = document.getElementById('admin-products');
+  try {
+    let res = await fetch(API_URL);
+    let products = await res.json();
+    tbody.innerHTML = "";
+    products.forEach(item => {
+      tbody.innerHTML += `
+        <tr>
+          <td><b>${item.name}</b></td>
+          <td><input type="number" id="price-${item.id}" value="${item.price}" style="width:90px;"></td>
+          <td><input type="number" id="stock-${item.id}" value="${item.stock}" style="width:70px;"></td>
+          <td>
+            <button class="save" onclick="updateProduct(${item.id})">حفظ</button>
+            <button class="del" onclick="deleteProduct(${item.id})">حذف</button>
+          </td>
+        </tr>
+      `;
+    });
+  } catch (e) {
+    tbody.innerHTML = "<tr><td colspan='4' style='color:red;'>تعذر تحميل البيانات</td></tr>";
+  }
+}
+
+async function addProduct() {
+  let name = document.getElementById('new-name').value.trim();
+  let price = document.getElementById('new-price').value;
+  let stock = document.getElementById('new-stock').value;
+  let img = document.getElementById('new-img').value.trim() || "p1.jpg";
+  if (!name || !price) return alert("يرجى إدخال اسم الدواء والسعر");
+
+  let url = `${API_URL}?action=addProduct&pass=${encodeURIComponent(savedPass)}&name=${encodeURIComponent(name)}&price=${price}&stock=${stock}&image=${encodeURIComponent(img)}`;
+  await fetch(url);
+  alert("تم إرسال طلب الإضافة!");
+  document.getElementById('new-name').value = "";
+  document.getElementById('new-price').value = "";
+  document.getElementById('new-stock').value = "";
+  loadAdminProducts();
+}
+
+async function updateProduct(id) {
+  let price = document.getElementById(`price-${id}`).value;
+  let stock = document.getElementById(`stock-${id}`).value;
+  let url = `${API_URL}?action=updateProduct&pass=${encodeURIComponent(savedPass)}&id=${id}&price=${price}&stock=${stock}`;
+  await fetch(url);
+  alert("تم إرسال طلب التحديث!");
+}
+
+async function deleteProduct(id) {
+  if (!confirm("هل أنت متأكد من حذف هذا الدواء؟")) return;
+  let url = `${API_URL}?action=deleteProduct&pass=${encodeURIComponent(savedPass)}&id=${id}`;
+  await fetch(url);
+  loadAdminProducts();
+}
+</script>
+</body>
+</html>
