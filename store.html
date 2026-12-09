@@ -1,128 +1,178 @@
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>لوحة تحكم مستودع MedCare</title>
-<style>
-  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #1a0b2e url('bg.jpg') center top/cover no-repeat; color: #333; margin: 0; padding: 20px; text-align: center; }
-  .box { background: #fff; max-width: 750px; margin: 20px auto; padding: 25px; border-radius: 16px; box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
-  h2, h3 { color: #5a189a; margin-top: 0; }
-  input { padding: 10px; margin: 5px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; text-align: center; }
-  button { background: linear-gradient(45deg, #5a189a, #9d4edd); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px; }
-  button.save { background: #2a9d8f; }
-  button.del { background: #ef4444; }
-  table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
-  th, td { border-bottom: 1px solid #e2e8f0; padding: 10px; text-align: center; }
-  th { background: #f3e8ff; color: #5a189a; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مستودع MedCare للأدوية</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #1a0b2e url('bg.jpg') center top/cover no-repeat; margin: 0; text-align: center; color: #333; }
+        .top-bar { background: #240046; color: #ffd166; padding: 8px; font-size: 13px; font-weight: bold; }
+        .header { background: rgba(60, 9, 108, 0.95); color: white; padding: 18px 20px; }
+        .welcome-badge { font-size: 15px; color: #ffd166; font-weight: bold; margin-bottom: 6px; }
+        .cart { background: #240046; display: inline-block; padding: 8px 25px; border-radius: 25px; margin-top: 8px; border: 1px solid #c77dff; }
+        .products { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; padding: 30px 5%; max-width: 1100px; margin: auto; }
+        .card { position: relative; background: #ffffff; width: 220px; padding: 20px; border-radius: 16px; box-shadow: 0 6px 15px rgba(0,0,0,0.2); }
+        .card:hover { box-shadow: 0 10px 25px rgba(157, 78, 221, 0.6); }
+        .badge { position: absolute; top: -8px; right: 15px; background: #2a9d8f; color: white; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: bold; }
+        .card img { width: 110px; height: 90px; object-fit: cover; border-radius: 10px; }
+        .price { color: #5a189a; font-size: 18px; font-weight: bold; margin: 10px 0; }
+        button { background: linear-gradient(45deg, #5a189a, #9d4edd); color: white; border: none; padding: 10px 18px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: bold; }
+        button:disabled { background: #94a3b8; cursor: not-allowed; }
+        .order-box { background: #ffffff; width: 90%; max-width: 420px; margin: 10px auto 40px auto; padding: 25px; border-radius: 18px; box-shadow: 0 8px 25px rgba(0,0,0,0.2); box-sizing: border-box; }
+        #cart-list { list-style: none; text-align: right; background: #f3e8ff; padding: 12px 15px; border-radius: 10px; margin-bottom: 15px; font-size: 14px; border-right: 4px solid #7b2cbf; }
+        #cart-list li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed #d8b4fe; }
+        #cart-list li:last-child { border-bottom: none; }
+        .remove-btn { background: #ef4444; color: white; padding: 3px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+        input { width: 100%; box-sizing: border-box; padding: 11px; margin-bottom: 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; text-align: center; font-size: 14px; }
+        #toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: white; padding: 12px 20px; border-radius: 10px; border-right: 5px solid #2a9d8f; font-size: 14px; display: none; z-index: 1000; }
+        #order-modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); display: none; align-items: center; justify-content: center; z-index: 1001; }
+        .modal-card { background: white; padding: 25px; border-radius: 18px; width: 90%; max-width: 360px; text-align: center; }
+        footer { background: #240046; color: white; padding: 25px 15px; margin-top: 30px; font-size: 13px; }
+        @media (max-width: 600px) { .card { width: 100%; max-width: 310px; } }
+    </style>
 </head>
 <body>
+    <div class="top-bar">🚚 توصيل مجاني للطلبات فوق 500,000 ل.س | 💵 الدفع نقداً عند الاستلام | 🛡️ مستودع MedCare</div>
+    <div class="header">
+        <div id="user-greeting" class="welcome-badge"></div>
+        <h2 style="margin: 0;">🏥 مستودع MedCare للأدوية والمستلزمات</h2>
+        <div class="cart">🛒 إجمالي السلة: <b id="total">0</b> ل.س</div>
+        <div style="margin-top: 10px;">
+            <button type="button" onclick="localStorage.clear(); window.location.href='index.html';" style="background:#ef4444; padding:5px 14px; font-size:12px;">🚪 تسجيل الخروج</button>
+        </div>
+    </div>
+    <div id="products-container" class="products">
+        <div style="background: #fff; padding: 20px 30px; border-radius: 12px; font-weight: bold; color: #5a189a;">⏳ جاري تحميل الأدوية...</div>
+    </div>
+    <div class="order-box">
+        <h3 style="margin-top:0;">🛒 طلبية الصيدلية الحالية</h3>
+        <ul id="cart-list"><li>السلة فارغة حالياً</li></ul>
+        <input id="name" placeholder="اسم الصيدلية أو المسؤول">
+        <input id="phone" placeholder="رقم الموبايل للتواصل">
+        <input id="address" placeholder="العنوان بالتفصيل (المدينة / الحي)">
+        <button id="confirm-btn" type="button" style="width:100%; background: #2a9d8f; padding: 12px; font-size: 15px;" onclick="confirmOrder()">✔ إرسال الطلبية للمستودع</button>
+    </div>
+    <div id="toast"></div>
+    <div id="order-modal">
+        <div class="modal-card">
+            <div style="font-size: 40px;">✅</div>
+            <h3 style="color: #2a9d8f; margin: 10px 0;">تم تسجيل طلبيتك بنجاح!</h3>
+            <p id="modal-details" style="font-size: 14px; color: #475569;"></p>
+            <button type="button" onclick="sendWhatsApp()" style="width: 100%; background: #25D366; margin-bottom: 8px;">💬 إرسال عبر واتساب</button>
+            <button type="button" onclick="closeModal()" style="width: 100%; background: #94a3b8;">إغلاق</button>
+        </div>
+    </div>
+    <footer>
+        <p style="margin: 0 0 8px; color: #ffd166; font-weight: bold;">🏥 مستودع MedCare | سوريا - طرطوس / وادي النضارة | 📞 0999000000</p>
+        <p style="margin: 0; color: #cbd5e1; font-size: 12px;">جميع الحقوق محفوظة © 2026</p>
+    </footer>
+    <script>
+        const SCRIPT_ID = "AKfycby-Zv2a91mbnE5PmcCamWbcXTQZG4NWia6YjpWR1Qa_vaClf9vEEvUYSUX57b8bFumuBQ";
+        const API_URL = "https://script.google." + "com/macros/s/" + SCRIPT_ID + "/exec";
+        let cart = [];
+        let lastOrderText = "";
 
-<div id="login-box" class="box" style="max-width: 360px; margin-top: 80px;">
-  <h2>🔐 دخول إدارة المستودع</h2>
-  <input type="password" id="admin-pass" placeholder="أدخل كلمة مرور المدير" style="width: 85%;">
-  <br><br>
-  <button onclick="login()" style="width: 90%;">دخول للوحة التحكم</button>
-</div>
+        window.onload = function() {
+            let savedUser = localStorage.getItem('medcare_user');
+            if (savedUser) {
+                document.getElementById('user-greeting').innerText = "أهلاً بكم: " + savedUser + " 👋";
+                document.getElementById('name').value = savedUser;
+            }
+            loadProducts();
+        };
 
-<div id="dashboard" style="display: none;">
-  <div class="box">
-    <h2>➕ إضافة دواء جديد للمستودع</h2>
-    <input id="new-name" placeholder="اسم الدواء (مثال: سيتامول 500)">
-    <input id="new-price" type="number" placeholder="السعر (ل.س)">
-    <input id="new-stock" type="number" placeholder="الكمية المتوفرة">
-    <input id="new-img" placeholder="اسم الصورة (مثال: p1.jpg)">
-    <br><br>
-    <button class="save" onclick="addProduct()">✔ حفظ وإضافة الدواء</button>
-  </div>
+        async function loadProducts() {
+            let container = document.getElementById('products-container');
+            try {
+                let res = await fetch(API_URL);
+                let products = await res.json();
+                container.innerHTML = "";
+                products.forEach(function(item) {
+                    let priceNum = Number(item.price) || 0;
+                    let imgSrc = item.image || "p1.jpg";
+                    let stockText = item.stock ? "متوفر: " + item.stock + " عبوة" : "متوفر";
+                    let safeName = String(item.name).replace(/'/g, "");
+                    let card = document.createElement('div');
+                    card.className = "card";
+                    card.innerHTML = `
+                        <span class="badge">${stockText}</span>
+                        <img src="${imgSrc}" onerror="this.src='p1.jpg'">
+                        <h3 style="margin:8px 0 0;">${safeName}</h3>
+                        <div class="price">${priceNum.toLocaleString()} ل.س</div>
+                        <button type="button" onclick="add('${safeName}', ${priceNum})">+ إضافة للسلة</button>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (e) {
+                container.innerHTML = "<p style='background:#fff; color:red; padding:15px; border-radius:10px;'>تعذر تحميل الأدوية</p>";
+            }
+        }
 
-  <div class="box">
-    <h3>📦 إدارة الأدوية والأسعار والمخزون</h3>
-    <table>
-      <thead>
-        <tr>
-          <th>الدواء</th>
-          <th>السعر (ل.س)</th>
-          <th>المخزون</th>
-          <th>إجراءات</th>
-        </tr>
-      </thead>
-      <tbody id="admin-products">
-        <tr><td colspan="4">⏳ جاري تحميل الأدوية...</td></tr>
-      </tbody>
-    </table>
-  </div>
-</div>
+        function add(name, price) {
+            cart.push({ name: name, price: price });
+            updateCart();
+            showToast("تمت إضافة (" + name + ") ✅");
+        }
 
-<script>
-const SCRIPT_ID = "AKfycby-Zv2a91mbnE5PmcCamWbcXTQZG4NWia6YjpWR1Qa_vaClf9vEEvUYSUX57b8bFumuBQ";
-const API_URL = "https://script.google." + "com/macros/s/" + SCRIPT_ID + "/exec";
-let savedPass = "";
+        function removeItem(i) { cart.splice(i, 1); updateCart(); }
 
-function login() {
-  let pass = document.getElementById('admin-pass').value;
-  if (!pass) return alert("يرجى إدخال كلمة المرور");
-  savedPass = pass;
-  document.getElementById('login-box').style.display = 'none';
-  document.getElementById('dashboard').style.display = 'block';
-  loadAdminProducts();
-}
+        function updateCart() {
+            let list = document.getElementById('cart-list');
+            let totalEl = document.getElementById('total');
+            list.innerHTML = "";
+            let total = 0;
+            if (cart.length === 0) { list.innerHTML = "<li>السلة فارغة حالياً</li>"; totalEl.innerText = "0"; return; }
+            cart.forEach(function(item, i) {
+                total += item.price;
+                let li = document.createElement('li');
+                li.innerHTML = `<span>${item.name} - <b>${item.price.toLocaleString()} ل.س</b></span><span class="remove-btn" onclick="removeItem(${i})">حذف</span>`;
+                list.appendChild(li);
+            });
+            totalEl.innerText = total.toLocaleString();
+        }
 
-async function loadAdminProducts() {
-  let tbody = document.getElementById('admin-products');
-  try {
-    let res = await fetch(API_URL);
-    let products = await res.json();
-    tbody.innerHTML = "";
-    products.forEach(item => {
-      tbody.innerHTML += `
-        <tr>
-          <td><b>${item.name}</b></td>
-          <td><input type="number" id="price-${item.id}" value="${item.price}" style="width:90px;"></td>
-          <td><input type="number" id="stock-${item.id}" value="${item.stock}" style="width:70px;"></td>
-          <td>
-            <button class="save" onclick="updateProduct(${item.id})">حفظ</button>
-            <button class="del" onclick="deleteProduct(${item.id})">حذف</button>
-          </td>
-        </tr>
-      `;
-    });
-  } catch (e) {
-    tbody.innerHTML = "<tr><td colspan='4' style='color:red;'>تعذر تحميل البيانات</td></tr>";
-  }
-}
+        function showToast(msg) {
+            let t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.display = "block";
+            setTimeout(function() { t.style.display = "none"; }, 2000);
+        }
 
-async function addProduct() {
-  let name = document.getElementById('new-name').value.trim();
-  let price = document.getElementById('new-price').value;
-  let stock = document.getElementById('new-stock').value;
-  let img = document.getElementById('new-img').value.trim() || "p1.jpg";
-  if (!name || !price) return alert("يرجى إدخال اسم الدواء والسعر");
+        async function confirmOrder() {
+            if (cart.length === 0) return showToast("⚠️ السلة فارغة!");
+            let pharmacy = document.getElementById('name').value.trim();
+            let phone = document.getElementById('phone').value.trim();
+            let address = document.getElementById('address').value.trim();
+            if (!pharmacy || !phone || !address) return showToast("⚠️ يرجى تعبئة جميع الحقول");
 
-  let url = `${API_URL}?action=addProduct&pass=${encodeURIComponent(savedPass)}&name=${encodeURIComponent(name)}&price=${price}&stock=${stock}&image=${encodeURIComponent(img)}`;
-  await fetch(url);
-  alert("تمت إضافة الدواء بنجاح!");
-  document.getElementById('new-name').value = "";
-  document.getElementById('new-price').value = "";
-  document.getElementById('new-stock').value = "";
-  loadAdminProducts();
-}
+            let btn = document.getElementById('confirm-btn');
+            btn.disabled = true;
+            btn.innerText = "⏳ جاري الإرسال...";
 
-async function updateProduct(id) {
-  let price = document.getElementById(`price-${id}`).value;
-  let stock = document.getElementById(`stock-${id}`).value;
-  let url = `${API_URL}?action=updateProduct&pass=${encodeURIComponent(savedPass)}&id=${id}&price=${price}&stock=${stock}`;
-  await fetch(url);
-  alert("تم تحديث البيانات بنجاح!");
-}
+            let items = cart.map(function(i) { return i.name; }).join(" + ");
+            let total = cart.reduce(function(s, i) { return s + i.price; }, 0);
+            let info = pharmacy + " (" + phone + " - " + address + ")";
 
-async function deleteProduct(id) {
-  if (!confirm("هل أنت متأكد من حذف هذا الدواء؟")) return;
-  let url = `${API_URL}?action=deleteProduct&pass=${encodeURIComponent(savedPass)}&id=${id}`;
-  await fetch(url);
-  loadAdminProducts();
-}
-</script>
+            try {
+                let url = API_URL + "?action=order&pharmacy=" + encodeURIComponent(info) + "&items=" + encodeURIComponent(items) + "&total=" + encodeURIComponent(total + " ل.س");
+                let res = await fetch(url);
+                let data = await res.json();
+                if (data.status === "success") {
+                    lastOrderText = "طلبية من: " + pharmacy + "\nهاتف: " + phone + "\nعنوان: " + address + "\nالأدوية: " + items + "\nالمجموع: " + total.toLocaleString() + " ل.س";
+                    document.getElementById('modal-details').innerText = "المجموع: " + total.toLocaleString() + " ل.س";
+                    document.getElementById('order-modal').style.display = "flex";
+                    cart = [];
+                    updateCart();
+                } else showToast("❌ خطأ في الحفظ");
+            } catch (e) { showToast("❌ تعذر الاتصال بالسيرفر"); }
+
+            btn.disabled = false;
+            btn.innerText = "✔ إرسال الطلبية للمستودع";
+        }
+
+        function sendWhatsApp() { window.open("https://wa.me" + encodeURIComponent(lastOrderText), '_blank'); }
+        function closeModal() { document.getElementById('order-modal').style.display = "none"; }
+    </script>
 </body>
 </html>
+
