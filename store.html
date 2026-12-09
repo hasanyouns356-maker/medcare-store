@@ -63,7 +63,7 @@
         </div>
     </div>
     <footer>
-        <p style="margin: 0 0 8px; color: #ffd166; font-weight: bold;">🏥 مستودع MedCare | سوريا - طرطوس / وادي النضارة | 📞 0999000000</p>
+        <p style="margin: 0 0 8px; color: #ffd166; font-weight: bold;">🏥 مستودع MedCare | سوريا - طرطوس / وادي النضارة | 📞 0934224217</p>
         <p style="margin: 0; color: #cbd5e1; font-size: 12px;">جميع الحقوق محفوظة © 2026</p>
     </footer>
     <script>
@@ -170,7 +170,10 @@
             btn.innerText = "✔ إرسال الطلبية للمستودع";
         }
 
-        function sendWhatsApp() { window.open("https://wa.me" + encodeURIComponent(lastOrderText), '_blank'); }
+       function sendWhatsApp() {
+    let phone = "963934224217";
+    window.open("https://wa." + "me/" + phone + "?text=" + encodeURIComponent(lastOrderText), '_blank');
+}
         function closeModal() { document.getElementById('order-modal').style.display = "none"; }
     </script>
 </body>
