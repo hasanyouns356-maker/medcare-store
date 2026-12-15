@@ -81,6 +81,13 @@
             loadProducts();
         };
 
+        function showToast(msg) {
+            let t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.display = "block";
+            setTimeout(() => { t.style.display = "none"; }, 2500);
+        }
+
         async function loadProducts() {
             let container = document.getElementById('products-container');
             try {
@@ -109,33 +116,49 @@
         }
 
         function add(name, price) {
-            cart.push({ name: name, price: price });
+            let existing = cart.find(item => item.name === name);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ name: name, price: price, qty: 1 });
+            }
             updateCart();
             showToast("تمت إضافة (" + name + ") ✅");
         }
 
-        function removeItem(i) { cart.splice(i, 1); updateCart(); }
+        function removeItem(i) {
+            if (cart[i].qty > 1) {
+                cart[i].qty -= 1;
+            } else {
+                cart.splice(i, 1);
+            }
+            updateCart();
+        }
 
         function updateCart() {
             let list = document.getElementById('cart-list');
             let totalEl = document.getElementById('total');
             list.innerHTML = "";
             let total = 0;
-            if (cart.length === 0) { list.innerHTML = "<li>السلة فارغة حالياً</li>"; totalEl.innerText = "0"; return; }
-            cart.forEach(function(item, i) {
-                total += item.price;
+
+            if (cart.length === 0) {
+                list.innerHTML = "<li>السلة فارغة حالياً</li>";
+                totalEl.innerText = "0";
+                return;
+            }
+
+            cart.forEach(function(item, index) {
+                let itemTotal = item.price * item.qty;
+                total += itemTotal;
                 let li = document.createElement('li');
-                li.innerHTML = `<span>${item.name} - <b>${item.price.toLocaleString()} ل.س</b></span><span class="remove-btn" onclick="removeItem(${i})">حذف</span>`;
+                li.innerHTML = `
+                    <span><b>${item.name}</b> (×${item.qty}) - ${itemTotal.toLocaleString()} ل.س</span>
+                    <button type="button" class="remove-btn" onclick="removeItem(${index})">إنقاص / حذف</button>
+                `;
                 list.appendChild(li);
             });
-            totalEl.innerText = total.toLocaleString();
-        }
 
-        function showToast(msg) {
-            let t = document.getElementById('toast');
-            t.innerText = msg;
-            t.style.display = "block";
-            setTimeout(function() { t.style.display = "none"; }, 2000);
+            totalEl.innerText = total.toLocaleString();
         }
 
         async function confirmOrder() {
@@ -149,8 +172,8 @@
             btn.disabled = true;
             btn.innerText = "⏳ جاري الإرسال...";
 
-            let items = cart.map(function(i) { return i.name; }).join(" + ");
-            let total = cart.reduce(function(s, i) { return s + i.price; }, 0);
+            let items = cart.map(function(i) { return i.name + " (×" + i.qty + ")"; }).join(" + ");
+            let total = cart.reduce(function(s, i) { return s + (i.price * i.qty); }, 0);
             let info = pharmacy + " (" + phone + " - " + address + ")";
 
             try {
@@ -170,12 +193,12 @@
             btn.innerText = "✔ إرسال الطلبية للمستودع";
         }
 
-       function sendWhatsApp() {
-    let phone = "963934224217";
-    window.open("https://wa." + "me/" + phone + "?text=" + encodeURIComponent(lastOrderText), '_blank');
-}
+        function sendWhatsApp() {
+            let phone = "963934224217";
+            window.open("https://wa." + "me/" + phone + "?text=" + encodeURIComponent(lastOrderText), '_blank');
+        }
+
         function closeModal() { document.getElementById('order-modal').style.display = "none"; }
     </script>
 </body>
 </html>
-
