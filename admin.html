@@ -6,15 +6,19 @@
 <title>لوحة تحكم مستودع MedCare</title>
 <style>
   body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #1a0b2e url('bg.jpg') center top/cover no-repeat; color: #333; margin: 0; padding: 20px; text-align: center; }
-  .box { background: #fff; max-width: 750px; margin: 20px auto; padding: 25px; border-radius: 16px; box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
+  .box { background: #fff; max-width: 850px; margin: 20px auto; padding: 25px; border-radius: 16px; box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
   h2, h3 { color: #5a189a; margin-top: 0; }
   input { padding: 10px; margin: 5px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; text-align: center; }
+  input:focus { border-color: #9d4edd; outline: none; }
   button { background: linear-gradient(45deg, #5a189a, #9d4edd); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px; }
   button.save { background: #2a9d8f; }
   button.del { background: #ef4444; }
-  table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
-  th, td { border-bottom: 1px solid #e2e8f0; padding: 10px; text-align: center; }
+  .search-bar { width: 90%; max-width: 450px; padding: 12px; border: 2px solid #9d4edd; border-radius: 20px; margin-bottom: 15px; font-size: 15px; }
+  .company-badge { display: inline-block; background: #f3e8ff; color: #5a189a; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; border: 1px solid #d8b4fe; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+  th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 6px; text-align: center; }
   th { background: #f3e8ff; color: #5a189a; }
+  @media (max-width: 600px) { .box { padding: 15px 10px; } input { width: 85%; } td input { width: 65px !important; } }
 </style>
 </head>
 <body>
@@ -29,30 +33,35 @@
 <div id="dashboard" style="display: none;">
   <div class="box">
     <h2>➕ إضافة دواء جديد للمستودع</h2>
+    <input id="new-company" placeholder="الشركة المصنعة (مثال: تاميكو)">
     <input id="new-name" placeholder="اسم الدواء (مثال: سيتامول 500)">
     <input id="new-price" type="number" placeholder="السعر (ل.س)">
     <input id="new-stock" type="number" placeholder="الكمية المتوفرة">
-    <input id="new-img" placeholder="اسم الصورة (مثال: p1.jpg)">
+    <input id="new-img" placeholder="رابط الصورة أو اسمها (اختياري)">
     <br><br>
-    <button class="save" onclick="addProduct()">✔ حفظ وإضافة الدواء</button>
+    <button id="add-btn" class="save" onclick="addProduct()">✔ حفظ وإضافة الدواء</button>
     <button class="del" onclick="window.location.href='index.html'" style="margin-right: 10px;">🚪 خروج</button>
   </div>
 
   <div class="box">
-    <h3>📦 إدارة الأدوية والأسعار والمخزون</h3>
-    <table>
-      <thead>
-        <tr>
-          <th>الدواء</th>
-          <th>السعر (ل.س)</th>
-          <th>المخزون</th>
-          <th>إجراءات</th>
-        </tr>
-      </thead>
-      <tbody id="admin-products">
-        <tr><td colspan="4">⏳ جاري تحميل الأدوية...</td></tr>
-      </tbody>
-    </table>
+    <h3>📦 إدارة الأدوية والأسعار والمخزون (<span id="count-badge">0</span> صنف)</h3>
+    <input type="text" id="admin-search" class="search-bar" onkeyup="filterAdminProducts()" placeholder="🔍 ابحث باسم الدواء أو الشركة لتعديله بسرعة...">
+    <div style="overflow-x: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>الشركة</th>
+            <th>الدواء</th>
+            <th>السعر (ل.س)</th>
+            <th>المخزون</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="admin-products">
+          <tr><td colspan="5">⏳ جاري تحميل الأدوية...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -60,6 +69,7 @@
 const SCRIPT_ID = "AKfycby-Zv2a91mbnE5PmcCamWbcXTQZG4NWia6YjpWR1Qa_vaClf9vEEvUYSUX57b8bFumuBQ";
 const API_URL = "https://script.google." + "com/macros/s/" + SCRIPT_ID + "/exec";
 let savedPass = "";
+let allAdminProducts = [];
 
 async function login() {
   let pass = document.getElementById('admin-pass').value.trim();
@@ -95,39 +105,72 @@ async function loadAdminProducts() {
   let tbody = document.getElementById('admin-products');
   try {
     let res = await fetch(API_URL);
-    let products = await res.json();
-    tbody.innerHTML = "";
-    products.forEach(item => {
-      tbody.innerHTML += `
-        <tr>
-          <td><b>${item.name}</b></td>
-          <td><input type="number" id="price-${item.id}" value="${item.price}" style="width:90px;"></td>
-          <td><input type="number" id="stock-${item.id}" value="${item.stock}" style="width:70px;"></td>
-          <td>
-            <button class="save" onclick="updateProduct(${item.id})">حفظ</button>
-            <button class="del" onclick="deleteProduct(${item.id})">حذف</button>
-          </td>
-        </tr>
-      `;
-    });
+    allAdminProducts = await res.json();
+    document.getElementById('count-badge').innerText = allAdminProducts.length;
+    renderAdminTable(allAdminProducts);
   } catch (e) {
-    tbody.innerHTML = "<tr><td colspan='4' style='color:red;'>تعذر تحميل البيانات</td></tr>";
+    tbody.innerHTML = "<tr><td colspan='5' style='color:red;'>تعذر تحميل البيانات</td></tr>";
   }
 }
 
+function renderAdminTable(list) {
+  let tbody = document.getElementById('admin-products');
+  tbody.innerHTML = "";
+  if (list.length === 0) {
+    tbody.innerHTML = "<tr><td colspan='5'>لا توجد نتائج مطابقة</td></tr>";
+    return;
+  }
+  list.forEach(item => {
+    let priceVal = Number(item.price || item.Price) || 0;
+    let companyVal = item.company || "غير محدد";
+    tbody.innerHTML += `
+      <tr>
+        <td><span class="company-badge">${companyVal}</span></td>
+        <td><b>${item.name}</b></td>
+        <td><input type="number" id="price-${item.id}" value="${priceVal}" style="width:90px;"></td>
+        <td><input type="number" id="stock-${item.id}" value="${item.stock}" style="width:70px;"></td>
+        <td>
+          <button class="save" onclick="updateProduct(${item.id})">حفظ</button>
+          <button class="del" onclick="deleteProduct(${item.id})">حذف</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function filterAdminProducts() {
+  let q = document.getElementById('admin-search').value.toLowerCase().trim();
+  let filtered = allAdminProducts.filter(item => {
+    let n = item.name && String(item.name).toLowerCase().includes(q);
+    let c = item.company && String(item.company).toLowerCase().includes(q);
+    return n || c;
+  });
+  renderAdminTable(filtered);
+}
+
 async function addProduct() {
+  let company = document.getElementById('new-company').value.trim() || "غير محدد";
   let name = document.getElementById('new-name').value.trim();
   let price = document.getElementById('new-price').value;
-  let stock = document.getElementById('new-stock').value;
-  let img = document.getElementById('new-img').value.trim() || "p1.jpg";
+  let stock = document.getElementById('new-stock').value || 0;
+  let img = document.getElementById('new-img').value.trim();
   if (!name || !price) return alert("يرجى إدخال اسم الدواء والسعر");
 
-  let url = `${API_URL}?action=addProduct&pass=${encodeURIComponent(savedPass)}&name=${encodeURIComponent(name)}&price=${price}&stock=${stock}&image=${encodeURIComponent(img)}`;
+  let btn = document.getElementById('add-btn');
+  btn.disabled = true;
+  btn.innerText = "⏳ جاري الحفظ...";
+
+  let url = `${API_URL}?action=addProduct&pass=${encodeURIComponent(savedPass)}&company=${encodeURIComponent(company)}&name=${encodeURIComponent(name)}&price=${price}&stock=${stock}&image=${encodeURIComponent(img)}`;
   await fetch(url);
+  
   alert("تمت إضافة الدواء بنجاح!");
+  document.getElementById('new-company').value = "";
   document.getElementById('new-name').value = "";
   document.getElementById('new-price').value = "";
   document.getElementById('new-stock').value = "";
+  document.getElementById('new-img').value = "";
+  btn.disabled = false;
+  btn.innerText = "✔ حفظ وإضافة الدواء";
   loadAdminProducts();
 }
 
@@ -136,11 +179,11 @@ async function updateProduct(id) {
   let stock = document.getElementById(`stock-${id}`).value;
   let url = `${API_URL}?action=updateProduct&pass=${encodeURIComponent(savedPass)}&id=${id}&price=${price}&stock=${stock}`;
   await fetch(url);
-  alert("تم تحديث البيانات بنجاح!");
+  alert("تم تحديث السعر والمخزون بنجاح!");
 }
 
 async function deleteProduct(id) {
-  if (!confirm("هل أنت متأكد من حذف هذا الدواء؟")) return;
+  if (!confirm("هل أنت متأكد من حذف هذا الدواء نهائياً؟")) return;
   let url = `${API_URL}?action=deleteProduct&pass=${encodeURIComponent(savedPass)}&id=${id}`;
   await fetch(url);
   loadAdminProducts();
@@ -148,4 +191,3 @@ async function deleteProduct(id) {
 </script>
 </body>
 </html>
-
