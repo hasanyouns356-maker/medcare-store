@@ -136,15 +136,15 @@
         <div class="login-box">
             <h2>تسجيل الدخول</h2>
             <div class="input-group">
-                <label>اسم المستخدم (الصيدلية أو الإدارة)</label>
-                <input id="username" type="text" placeholder="مثال: pharm1">
+                <label>اسم الصيدلية (أو الإدارة)</label>
+                <input id="username" type="text" placeholder="مثال: صيدلية الشفاء">
             </div>
             <div class="input-group">
                 <label>كلمة المرور</label>
-                <input id="password" type="password" placeholder="أدخل كلمة المرور">
+                <input id="password" type="password" placeholder="أدخل كلمة مرور المستودع">
             </div>
             <button id="login-btn" onclick="goToStore()">دخول للمستودع ⬅</button>
-            <p id="error-msg">اسم المستخدم أو كلمة المرور غير صحيحة!</p>
+            <p id="error-msg">يرجى إدخال اسم الصيدلية وكلمة المرور!</p>
         </div>
     </div>
 
@@ -157,25 +157,29 @@
     <script>
         const SCRIPT_ID = "AKfycby-Zv2a91mbnE5PmcCamWbcXTQZG4NWia6YjpWR1Qa_vaClf9vEEvUYSUX57b8bFumuBQ";
         const API_URL = "https://script.google." + "com/macros/s/" + SCRIPT_ID + "/exec";
+        
+        // كلمة المرور الموحدة لدخول الصيدليات للمتجر (يمكنك تغييرها كما تشاء)
+        const STORE_PASS = "1234";
+
         async function goToStore() {
-            let username = document.getElementById('username').value.trim();
+            let pharmacyInput = document.getElementById('username').value.trim();
             let password = document.getElementById('password').value.trim();
             let btn = document.getElementById('login-btn');
             let errorMsg = document.getElementById('error-msg');
 
             errorMsg.style.display = "none";
 
-            if (username === "" || password === "") {
-                errorMsg.innerText = "يرجى إدخال اسم المستخدم وكلمة المرور";
+            if (pharmacyInput === "" || password === "") {
+                errorMsg.innerText = "يرجى إدخال اسم الصيدلية وكلمة المرور";
                 errorMsg.style.display = "block";
                 return;
             }
 
             btn.disabled = true;
-            btn.innerText = "جاري التحقق من الحساب...";
+            btn.innerText = "جاري التحقق...";
 
-            // التحقق إذا كان الداخل هو مدير المستودع
-            if (username.toLowerCase() === "admin") {
+            // 1. التحقق إذا كان الداخل هو مدير المستودع
+            if (pharmacyInput.toLowerCase() === "admin") {
                 try {
                     let url = `${API_URL}?action=adminLogin&pass=${encodeURIComponent(password)}`;
                     let response = await fetch(url);
@@ -205,30 +209,18 @@
                 }
             }
 
-            // دخول الصيدليات العادي
-            try {
-                let url = `${API_URL}?action=login&username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`;
-                let response = await fetch(url);
-                let result = await response.json();
-
-                if (result.status === "success") {
-                    let displayName = result.pharmacy_name || username;
-                    localStorage.setItem('medcare_user', displayName);
-                    
-                    document.getElementById('welcome-msg').innerText = "أهلاً بك يا " + displayName + " 👋";
-                    document.getElementById('loader-overlay').style.display = "flex";
-                    
-                    setTimeout(() => {
-                        window.location.href = "store.html";
-                    }, 1500);
-                } else {
-                    errorMsg.innerText = "اسم المستخدم أو كلمة المرور غير صحيحة!";
-                    errorMsg.style.display = "block";
-                    btn.disabled = false;
-                    btn.innerText = "دخول للمستودع ⬅";
-                }
-            } catch (error) {
-                errorMsg.innerText = "حدث خطأ في الاتصال بالسيرفر، تأكد من الإنترنت";
+            // 2. دخول الصيدليات: يكتب الصيدلاني اسم صيدليته بحرية ويدخل بكلمة المرور الموحدة للمستودع
+            if (password === STORE_PASS) {
+                localStorage.setItem('medcare_user', pharmacyInput);
+                
+                document.getElementById('welcome-msg').innerText = "أهلاً بك يا " + pharmacyInput + " 👋";
+                document.getElementById('loader-overlay').style.display = "flex";
+                
+                setTimeout(() => {
+                    window.location.href = "store.html";
+                }, 1200);
+            } else {
+                errorMsg.innerText = "كلمة مرور الدخول للمستودع غير صحيحة!";
                 errorMsg.style.display = "block";
                 btn.disabled = false;
                 btn.innerText = "دخول للمستودع ⬅";
